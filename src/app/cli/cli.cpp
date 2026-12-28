@@ -36,6 +36,9 @@
 #include <vector>
 
 namespace xv::cli {
+#ifdef XV_STORE_PROBE
+int probe_store(const std::vector<std::uint8_t> &, const char *, const char *);
+#endif
 namespace {
 std::vector<std::uint8_t> read_title(const std::filesystem::path &path) {
     return host::read_snapshot(title_executable(path), 256 * 1024 * 1024);
@@ -66,6 +69,9 @@ BindPlanner live_bind_planner() {
 } // namespace
 
 const std::string_view commands =
+#ifdef XV_STORE_PROBE
+    "  xvboot probe-store FILE STORE_ID CONTENT_GUID   test installed game mount, then release it\n"
+#endif
     "  xvboot inspect FILE | inspect-config MicrosoftGame.config\n"
     "  xvboot inspect-manifest AppxManifest.xml\n"
     "  xvboot assess FILE [--config MicrosoftGame.config --entry NAME]\n"
@@ -96,6 +102,15 @@ std::optional<int> run(const std::vector<std::string> &args) {
     if (const auto *const heaps = std::getenv("XV_HEAP_SHADERS"); heaps && *heaps == '1')
         shader::use_heap_shaders(true);
     const std::string &command = args[1];
+#ifdef XV_STORE_PROBE
+    if (command == "probe-store" && argc == 5) {
+        const auto prefix = host::read_prefix(utf8_path(args[2]), xvd::header_size);
+        const auto info = xvd::identify(prefix.bytes, prefix.file_size);
+        if (info.at("content_type_name") != "Title")
+            throw std::invalid_argument("Expected a title package");
+        return probe_store(prefix.bytes, args[3].c_str(), args[4].c_str());
+    }
+#endif
     if (argc == 3 && command == "inspect") {
         std::cout << inspect_file(utf8_path(args[2])).dump(2) << '\n';
         return 0;

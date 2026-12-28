@@ -1,5 +1,12 @@
 # The commands that look at a title without running it.
 add_library(xv_cli STATIC cli.cpp)
+set(XV_GAMEKIT "" CACHE PATH "Optional Microsoft PC GRDK GameKit directory for mount diagnostics")
+if(WIN32 AND XV_GAMEKIT)
+  target_sources(xv_cli PRIVATE store_probe.cpp)
+  target_compile_definitions(xv_cli PRIVATE XV_STORE_PROBE=1)
+  target_include_directories(xv_cli SYSTEM PRIVATE "${XV_GAMEKIT}/Include")
+  target_link_libraries(xv_cli PRIVATE "${XV_GAMEKIT}/Lib/amd64/xgameruntime.lib" ole32)
+endif()
 target_include_directories(xv_cli PUBLIC ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(xv_cli PRIVATE xv_options xv_core xv_shader xv_launcher xv_appx xv_pri xv_pe
   xv_host xv_game_config xv_analysis xv_xvd xv_loader)
